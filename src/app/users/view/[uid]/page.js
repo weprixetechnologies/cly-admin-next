@@ -59,6 +59,7 @@ export default function ViewUser() {
         const roleClasses = {
             admin: 'bg-purple-100 text-purple-800',
             manager: 'bg-blue-100 text-blue-800',
+            editor: 'bg-emerald-100 text-emerald-800',
             user: 'bg-gray-100 text-gray-800'
         };
         return roleClasses[role] || 'bg-gray-100 text-gray-800';

@@ -55,8 +55,12 @@ export default function LoginPage() {
                 // Update AuthContext state immediately
                 setAuthenticated(data.user);
 
-                // Redirect to dashboard using router
-                router.push('/dashboard');
+                // Redirect based on role
+                if (data.user?.role === 'editor') {
+                    router.push('/blog/posts');
+                } else {
+                    router.push('/dashboard');
+                }
             } else {
                 setError(data.message || 'Login failed');
             }

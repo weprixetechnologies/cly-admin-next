@@ -3,10 +3,14 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useAuth } from '../contexts/AuthContext';
 
 const Sidebar = ({ isOpen, onClose }) => {
     const [expandedMenus, setExpandedMenus] = useState({});
     const pathname = usePathname();
+    const { user, editorProductsAccess, logout } = useAuth();
+    const isEditor = user?.role === 'editor';
+    const canAccessProducts = !isEditor || editorProductsAccess === 'open';
 
     // Close sidebar when route changes on mobile
     useEffect(() => {
@@ -258,6 +262,13 @@ const Sidebar = ({ isOpen, onClose }) => {
         return submenu.some(item => pathname === item.href);
     };
 
+    const visibleMenuItems = menuItems.filter((item) => {
+        if (!isEditor) return true;
+        if (item.name === 'Home' || item.name === 'Blog') return true;
+        if (item.name === 'Products') return canAccessProducts;
+        return false;
+    });
+
     return (
         <>
             {/* Mobile Overlay */}
@@ -272,9 +283,18 @@ const Sidebar = ({ isOpen, onClose }) => {
             <div className={`w-64 bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 h-screen fixed left-0 top-0 z-50 flex flex-col shadow-2xl border-r border-slate-700/50 backdrop-blur-sm transform transition-transform duration-300 ease-in-out ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
                 {/* Mobile Close Button */}
                 <div className="lg:hidden flex items-center justify-between p-4 border-b border-slate-700/50">
-                    <h1 className="text-white text-lg font-bold bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
-                        Cursive Letters Seller
-                    </h1>
+                    <div>
+                        <h1 className="text-white text-lg font-bold bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
+                            Cursive Letters
+                        </h1>
+                        {user?.role && (
+                            <span className={`inline-block px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded-full mt-1 ${
+                                isEditor ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
+                            }`}>
+                                {user.role}
+                            </span>
+                        )}
+                    </div>
                     <button
                         onClick={onClose}
                         className="text-slate-300 hover:text-white p-2"
@@ -290,7 +310,18 @@ const Sidebar = ({ isOpen, onClose }) => {
                     <h1 className="text-white text-xl font-bold bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
                         Cursive Letters Seller
                     </h1>
-                    <p className="text-slate-400 text-xs mt-1">Admin Dashboard</p>
+                    <div className="flex items-center gap-2 mt-1">
+                        <p className="text-slate-400 text-xs">
+                            {isEditor ? 'Editor Portal' : 'Admin Dashboard'}
+                        </p>
+                        {user?.role && (
+                            <span className={`px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded-full ${
+                                isEditor ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
+                            }`}>
+                                {user.role}
+                            </span>
+                        )}
+                    </div>
                 </div>
 
             {/* Menu Items - Scrollable Container */}
@@ -303,7 +334,7 @@ const Sidebar = ({ isOpen, onClose }) => {
                     </div>
 
                     <ul className="space-y-1.5 px-3 pb-4">
-                        {menuItems.map((item) => (
+                        {visibleMenuItems.map((item) => (
                             <li key={item.name}>
                                 {item.hasSubmenu ? (
                                     <div>
@@ -392,25 +423,34 @@ const Sidebar = ({ isOpen, onClose }) => {
 
             {/* User Profile Section */}
             <div className="p-4 border-t border-slate-700/50 flex-shrink-0 bg-gradient-to-r from-slate-800/50 to-slate-900/50 backdrop-blur-sm">
-                <div className="flex items-center p-3 rounded-lg bg-slate-800/50 hover:bg-slate-700/50 transition-all duration-300 cursor-pointer group">
-                    <div className="relative">
-                        <div className="w-10 h-10 bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 rounded-full flex items-center justify-center shadow-lg shadow-blue-500/30 group-hover:shadow-xl group-hover:shadow-blue-500/50 transition-all duration-300 group-hover:scale-110">
-                            <span className="text-white text-sm font-bold">A</span>
+                <div className="flex items-center justify-between p-3 rounded-lg bg-slate-800/50 hover:bg-slate-700/50 transition-all duration-300">
+                    <div className="flex items-center min-w-0 flex-1 mr-2">
+                        <div className="relative flex-shrink-0">
+                            <div className="w-10 h-10 bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 rounded-full flex items-center justify-center shadow-lg shadow-blue-500/30">
+                                <span className="text-white text-sm font-bold uppercase">
+                                    {user?.name?.[0] || user?.username?.[0] || (isEditor ? 'E' : 'A')}
+                                </span>
+                            </div>
+                            <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-400 border-2 border-slate-800 rounded-full"></div>
                         </div>
-                        <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-green-400 border-2 border-slate-800 rounded-full"></div>
+                        <div className="ml-3 min-w-0 flex-1">
+                            <p className="text-white text-sm font-semibold truncate">
+                                {user?.name || user?.username || (isEditor ? 'Editor' : 'Admin')}
+                            </p>
+                            <p className="text-slate-400 text-xs truncate">
+                                {user?.emailID || (user?.role ? `Role: ${user.role}` : '')}
+                            </p>
+                        </div>
                     </div>
-                    <div className="ml-3 flex-1 min-w-0">
-                        <p className="text-white text-sm font-semibold truncate">Admin User</p>
-                        <p className="text-slate-400 text-xs truncate">admin@example.com</p>
-                    </div>
-                    <svg
-                        className="w-4 h-4 text-slate-400 group-hover:text-white transition-colors duration-300"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
+                    <button
+                        onClick={logout}
+                        title="Logout"
+                        className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-slate-700 rounded-lg transition-colors"
                     >
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                    </svg>
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                        </svg>
+                    </button>
                 </div>
             </div>
         </div>

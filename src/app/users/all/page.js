@@ -501,9 +501,21 @@ export default function AllUsers() {
                                                 </div>
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap">
-                                                <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(user.approval_status)}`}>
-                                                    {user.approval_status}
-                                                </span>
+                                                <div className="flex flex-col gap-1 items-start">
+                                                    <span className={`inline-flex px-2 py-0.5 text-xs font-semibold rounded-full ${getStatusColor(user.approval_status)}`}>
+                                                        {user.approval_status}
+                                                    </span>
+                                                    {user.role && (
+                                                        <span className={`inline-flex px-2 py-0.5 text-[11px] font-semibold rounded-full ${
+                                                            user.role === 'admin' ? 'bg-purple-100 text-purple-800' :
+                                                            user.role === 'editor' ? 'bg-emerald-100 text-emerald-800' :
+                                                            user.role === 'manager' ? 'bg-blue-100 text-blue-800' :
+                                                            'bg-gray-100 text-gray-700'
+                                                        }`}>
+                                                            {user.role}
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                                                 {new Date(user.createdAt).toLocaleDateString()}

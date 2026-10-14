@@ -206,6 +206,7 @@ export default function AddUser() {
                                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-slate-800 bg-white"
                                 >
                                     <option value="user" className="text-slate-800">User</option>
+                                    <option value="editor" className="text-slate-800">Editor</option>
                                     <option value="manager" className="text-slate-800">Manager</option>
                                     <option value="admin" className="text-slate-800">Admin</option>
                                 </select>

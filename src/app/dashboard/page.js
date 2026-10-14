@@ -546,6 +546,8 @@ export default function Dashboard() {
                                         <td className="px-6 py-4 whitespace-nowrap">
                                             <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${user.role === 'admin'
                                                 ? 'bg-purple-100 text-purple-800'
+                                                : user.role === 'editor'
+                                                ? 'bg-emerald-100 text-emerald-800'
                                                 : 'bg-blue-100 text-blue-800'
                                                 }`}>
                                                 {user.role}

@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { getAuthTokens, clearAuthTokens, isAuthenticated } from '../utils/cookies';
 import axiosInstance from '../utils/axiosInstance';
@@ -15,29 +15,91 @@ export const useAuth = () => {
     return context;
 };
 
+// Helper to decode JWT token payload safely in the browser
+const decodeJwt = (token) => {
+    try {
+        if (!token) return null;
+        const base64Url = token.split('.')[1];
+        if (!base64Url) return null;
+        const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+        const jsonPayload = decodeURIComponent(
+            atob(base64)
+                .split('')
+                .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+                .join('')
+        );
+        return JSON.parse(jsonPayload);
+    } catch (e) {
+        console.error('Failed to decode JWT token:', e);
+        return null;
+    }
+};
+
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
     const [isAuthenticatedState, setIsAuthenticatedState] = useState(false);
+    const [editorProductsAccess, setEditorProductsAccess] = useState('closed'); // 'open' | 'closed'
     const router = useRouter();
 
-    // Check authentication status on mount
-    useEffect(() => {
-        checkAuthStatus();
+    const fetchEditorProductsAccess = useCallback(async () => {
+        try {
+            const res = await axiosInstance.get('/settings/editor_products_access');
+            if (res.data?.success) {
+                const val = res.data.value === 'open' ? 'open' : 'closed';
+                setEditorProductsAccess(val);
+                return val;
+            }
+        } catch (err) {
+            console.error('Failed to load editor_products_access setting:', err);
+        }
+        return 'closed';
     }, []);
 
     const checkAuthStatus = async () => {
         try {
-            // Check if both access token and refresh token cookies are present
             const tokens = getAuthTokens();
 
             if (tokens.accessToken && tokens.refreshToken) {
                 setIsAuthenticatedState(true);
-                // You can optionally decode the token to get user info without API call
-                // For now, just set authenticated state
+
+                // 1. Try to restore full user object from localStorage
+                let restoredUser = null;
+                try {
+                    const saved = localStorage.getItem('cly_admin_user');
+                    if (saved) {
+                        restoredUser = JSON.parse(saved);
+                    }
+                } catch (e) {
+                    console.error('Error reading saved user:', e);
+                }
+
+                // 2. Fall back to decoding JWT payload
+                if (!restoredUser && tokens.accessToken) {
+                    const decoded = decodeJwt(tokens.accessToken);
+                    if (decoded && decoded.uid) {
+                        restoredUser = {
+                            uid: decoded.uid,
+                            username: decoded.username,
+                            role: decoded.role,
+                            name: decoded.name || decoded.username,
+                            emailID: decoded.emailID || ''
+                        };
+                    }
+                }
+
+                if (restoredUser) {
+                    setUser(restoredUser);
+                }
+
+                // Fetch current editor products setting
+                await fetchEditorProductsAccess();
             } else {
                 setIsAuthenticatedState(false);
                 setUser(null);
+                try {
+                    localStorage.removeItem('cly_admin_user');
+                } catch (e) {}
             }
         } catch (error) {
             setIsAuthenticatedState(false);
@@ -46,6 +108,11 @@ export const AuthProvider = ({ children }) => {
             setIsLoading(false);
         }
     };
+
+    // Check authentication status on mount
+    useEffect(() => {
+        checkAuthStatus();
+    }, []);
 
     const login = async (email, password) => {
         try {
@@ -60,10 +127,16 @@ export const AuthProvider = ({ children }) => {
             setAuthTokens(response.data.tokens.accessToken, response.data.tokens.refreshToken);
 
             // Set user data
-            setUser(response.data.user || response.data);
-            setIsAuthenticatedState(true);
+            const userData = response.data.user || response.data;
+            setUser(userData);
+            try {
+                localStorage.setItem('cly_admin_user', JSON.stringify(userData));
+            } catch (e) {}
 
-            return { success: true, data: response.data };
+            setIsAuthenticatedState(true);
+            await fetchEditorProductsAccess();
+
+            return { success: true, data: response.data, user: userData };
         } catch (error) {
             console.error('Login failed:', error);
             return {
@@ -108,6 +181,9 @@ export const AuthProvider = ({ children }) => {
 
     const logout = () => {
         clearAuthTokens();
+        try {
+            localStorage.removeItem('cly_admin_user');
+        } catch (e) {}
         setUser(null);
         setIsAuthenticatedState(false);
         router.push('/login');
@@ -117,6 +193,9 @@ export const AuthProvider = ({ children }) => {
         try {
             const response = await axiosInstance.get('/auth/profile');
             setUser(response.data);
+            try {
+                localStorage.setItem('cly_admin_user', JSON.stringify(response.data));
+            } catch (e) {}
             return response.data;
         } catch (error) {
             console.error('Failed to refresh user:', error);
@@ -127,13 +206,22 @@ export const AuthProvider = ({ children }) => {
 
     const setAuthenticated = (userData) => {
         setUser(userData);
+        try {
+            if (userData) {
+                localStorage.setItem('cly_admin_user', JSON.stringify(userData));
+            }
+        } catch (e) {}
         setIsAuthenticatedState(true);
+        fetchEditorProductsAccess();
     };
 
     const value = {
         user,
         isLoading,
         isAuthenticated: isAuthenticatedState,
+        editorProductsAccess,
+        setEditorProductsAccess,
+        fetchEditorProductsAccess,
         login,
         register,
         logout,
