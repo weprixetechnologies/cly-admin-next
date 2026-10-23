@@ -180,7 +180,13 @@ export default function ListCategories() {
                                                     <div className="text-sm font-medium text-gray-900">
                                                         {category.categoryName}
                                                     </div>
-                                                    <div className="text-sm text-slate-500">
+                                                    <div className="text-xs font-mono flex items-center gap-1 mt-0.5">
+                                                        <span className="text-slate-400">slug:</span>
+                                                        <span className="text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">
+                                                            {category.slug || '—'}
+                                                        </span>
+                                                    </div>
+                                                    <div className="text-xs text-slate-400 mt-0.5">
                                                         ID: {category.categoryID}
                                                     </div>
                                                 </td>

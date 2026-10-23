@@ -9,6 +9,7 @@ export default function EditCategory() {
     const [category, setCategory] = useState(null);
     const [formData, setFormData] = useState({
         categoryName: '',
+        slug: '',
         image: ''
     });
     const [isLoading, setIsLoading] = useState(true);
@@ -35,6 +36,7 @@ export default function EditCategory() {
             setCategory(categoryData);
             setFormData({
                 categoryName: categoryData.categoryName || '',
+                slug: categoryData.slug || '',
                 image: categoryData.image || ''
             });
         } catch (error) {
@@ -43,6 +45,38 @@ export default function EditCategory() {
         } finally {
             setIsLoading(false);
         }
+    };
+
+    const slugifyText = (text) => {
+        return (text || '')
+            .toString()
+            .toLowerCase()
+            .trim()
+            .replace(/\s+/g, '-')
+            .replace(/[^\w\-]+/g, '')
+            .replace(/\-\-+/g, '-')
+            .replace(/^-+/, '')
+            .replace(/-+$/, '');
+    };
+
+    const handleSlugChange = (e) => {
+        const value = e.target.value.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9\-]/g, '');
+        setFormData(prev => ({
+            ...prev,
+            slug: value
+        }));
+        setError('');
+        setSuccess('');
+    };
+
+    const handleGenerateSlug = () => {
+        const generated = slugifyText(formData.categoryName);
+        setFormData(prev => ({
+            ...prev,
+            slug: generated
+        }));
+        setError('');
+        setSuccess('');
     };
 
     const handleInputChange = (e) => {
@@ -318,6 +352,40 @@ export default function EditCategory() {
                                 placeholder="Enter category name"
                                 required
                             />
+                        </div>
+
+                        {/* Category Slug */}
+                        <div>
+                            <div className="flex items-center justify-between mb-2">
+                                <label htmlFor="slug" className="block text-sm font-medium text-slate-700">
+                                    URL Slug *
+                                </label>
+                                <button
+                                    type="button"
+                                    onClick={handleGenerateSlug}
+                                    className="text-xs text-blue-600 hover:text-blue-800 font-medium"
+                                >
+                                    Auto-generate from name
+                                </button>
+                            </div>
+                            <div className="flex rounded-md shadow-sm border border-slate-300 focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-transparent overflow-hidden">
+                                <span className="inline-flex items-center px-3 bg-slate-100 text-slate-500 text-sm border-r border-slate-300">
+                                    /categories/
+                                </span>
+                                <input
+                                    type="text"
+                                    id="slug"
+                                    name="slug"
+                                    value={formData.slug}
+                                    onChange={handleSlugChange}
+                                    className="flex-1 px-3 py-2 outline-none text-slate-800 placeholder-slate-400 font-mono text-sm"
+                                    placeholder="category-slug"
+                                    required
+                                />
+                            </div>
+                            <p className="text-xs text-slate-500 mt-1">
+                                Category page URL: <span className="font-semibold text-blue-600">/categories/{formData.slug || 'your-slug'}</span>
+                            </p>
                         </div>
 
                         {/* Category Info Display */}

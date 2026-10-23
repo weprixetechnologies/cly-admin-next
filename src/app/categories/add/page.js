@@ -8,8 +8,10 @@ import axiosInstance from '@/utils/axiosInstance';
 export default function AddCategory() {
     const [formData, setFormData] = useState({
         categoryName: '',
+        slug: '',
         image: ''
     });
+    const [isSlugManuallyEdited, setIsSlugManuallyEdited] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
@@ -17,6 +19,40 @@ export default function AddCategory() {
     const [imagePreview, setImagePreview] = useState(null);
     const { isAuthenticated } = useAuth();
     const router = useRouter();
+
+    const slugifyText = (text) => {
+        return (text || '')
+            .toString()
+            .toLowerCase()
+            .trim()
+            .replace(/\s+/g, '-')
+            .replace(/[^\w\-]+/g, '')
+            .replace(/\-\-+/g, '-')
+            .replace(/^-+/, '')
+            .replace(/-+$/, '');
+    };
+
+    const handleCategoryNameChange = (e) => {
+        const value = e.target.value;
+        setFormData(prev => ({
+            ...prev,
+            categoryName: value,
+            slug: !isSlugManuallyEdited ? slugifyText(value) : prev.slug
+        }));
+        setError('');
+        setSuccess('');
+    };
+
+    const handleSlugChange = (e) => {
+        setIsSlugManuallyEdited(true);
+        const value = e.target.value.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9\-]/g, '');
+        setFormData(prev => ({
+            ...prev,
+            slug: value
+        }));
+        setError('');
+        setSuccess('');
+    };
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
@@ -263,11 +299,39 @@ export default function AddCategory() {
                                 id="categoryName"
                                 name="categoryName"
                                 value={formData.categoryName}
-                                onChange={handleInputChange}
+                                onChange={handleCategoryNameChange}
                                 className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-slate-800 placeholder-slate-500"
                                 placeholder="Enter category name"
                                 required
                             />
+                        </div>
+
+                        {/* Category Slug */}
+                        <div>
+                            <div className="flex items-center justify-between mb-2">
+                                <label htmlFor="slug" className="block text-sm font-medium text-slate-700">
+                                    URL Slug *
+                                </label>
+                                <span className="text-xs text-slate-500">Used in category page URL</span>
+                            </div>
+                            <div className="flex rounded-md shadow-sm border border-slate-300 focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-transparent overflow-hidden">
+                                <span className="inline-flex items-center px-3 bg-slate-100 text-slate-500 text-sm border-r border-slate-300">
+                                    /categories/
+                                </span>
+                                <input
+                                    type="text"
+                                    id="slug"
+                                    name="slug"
+                                    value={formData.slug}
+                                    onChange={handleSlugChange}
+                                    className="flex-1 px-3 py-2 outline-none text-slate-800 placeholder-slate-400 font-mono text-sm"
+                                    placeholder="category-slug"
+                                    required
+                                />
+                            </div>
+                            <p className="text-xs text-slate-500 mt-1">
+                                Category page URL: <span className="font-semibold text-blue-600">/categories/{formData.slug || 'your-slug'}</span>
+                            </p>
                         </div>
 
                         {/* Error and Success Messages */}
