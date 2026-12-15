@@ -61,6 +61,7 @@ const Sidebar = ({ isOpen, onClose }) => {
             ),
             hasSubmenu: true,
             submenu: [
+                { name: 'Place Order', href: '/orders/place' },
                 { name: 'All Orders', href: '/orders/all' },
                 { name: 'Accepted Orders', href: '/orders/accepted' },
                 { name: 'Rejected Orders', href: '/orders/rejected' }

@@ -104,8 +104,17 @@ export default function AllOrders() {
     return (
         <div className="min-h-screen">
             <header className="bg-white shadow-sm border-b">
-                <div className="px-4 sm:px-6 py-4">
+                <div className="px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
                     <h1 className="text-xl sm:text-2xl font-bold text-gray-800">All Orders</h1>
+                    <button
+                        onClick={() => router.push('/orders/place')}
+                        className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
+                    >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                        </svg>
+                        Place New Order
+                    </button>
                 </div>
             </header>
 

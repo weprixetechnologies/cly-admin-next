@@ -530,6 +530,12 @@ export default function AllUsers() {
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
                                                 <button
+                                                    onClick={() => router.push(`/orders/place?uid=${encodeURIComponent(user.uid)}`)}
+                                                    className="inline-flex items-center px-2 py-1 border border-transparent text-xs font-medium rounded text-white bg-emerald-600 hover:bg-emerald-700"
+                                                >
+                                                    Place Order
+                                                </button>
+                                                <button
                                                     onClick={() => router.push(`/users/edit/${user.uid}`)}
                                                     className="inline-flex items-center px-2 py-1 border border-transparent text-xs font-medium rounded text-white bg-blue-600 hover:bg-blue-700"
                                                 >
