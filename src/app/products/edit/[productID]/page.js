@@ -19,7 +19,13 @@ export default function EditProduct() {
         inventory: '0',
         status: 'active',
         isFeatured: false,
-        seoName: ''
+        seoName: '',
+        slug: '',
+        meta_title: '',
+        meta_description: '',
+        canonical_url: '',
+        og_code: '',
+        schema_markup: ''
     });
     const [featuredImage, setFeaturedImage] = useState(null);
     const [galleryImages, setGalleryImages] = useState([]);
@@ -70,7 +76,13 @@ export default function EditProduct() {
                     inventory: product.inventory || '0',
                     status: product.status || 'active',
                     isFeatured: product.isFeatured === 1 || product.isFeatured === true,
-                    seoName: product.seoName || ''
+                    seoName: product.seoName || '',
+                    slug: product.slug || '',
+                    meta_title: product.meta_title || '',
+                    meta_description: product.meta_description || '',
+                    canonical_url: product.canonical_url || '',
+                    og_code: product.og_code || '',
+                    schema_markup: product.schema_markup || ''
                 });
 
                 // Store original category ID for count updates
@@ -259,6 +271,20 @@ export default function EditProduct() {
                 return;
             }
 
+            // Validate Schema Markup JSON-LD if provided
+            let normalizedSchema = formData.schema_markup.trim();
+            if (normalizedSchema) {
+                const scriptMatch = normalizedSchema.match(/^<script[^>]*>([\s\S]*?)<\/script>$/i);
+                const jsonCandidate = scriptMatch ? scriptMatch[1].trim() : normalizedSchema;
+                try {
+                    JSON.parse(jsonCandidate);
+                    normalizedSchema = jsonCandidate;
+                } catch (e) {
+                    setError('Schema Markup must be valid JSON-LD (or wrapped in a single <script type="application/ld+json"> tag).');
+                    return;
+                }
+            }
+
             // Handle image uploads
             let featuredImageUrl = existingImages.featured;
             let galleryImageUrls = [...existingImages.gallery]; // Keep existing images
@@ -293,7 +319,12 @@ export default function EditProduct() {
                 isFeatured: formData.isFeatured,
                 seoName: formData.seoName,
                 featuredImages: featuredImageUrl,
-                galleryImages: galleryImageUrls
+                galleryImages: galleryImageUrls,
+                meta_title: formData.meta_title,
+                meta_description: formData.meta_description,
+                canonical_url: formData.canonical_url,
+                og_code: formData.og_code,
+                schema_markup: normalizedSchema
             };
 
             const response = await axiosInstance.put(`/products/${productID}`, productData);
@@ -307,7 +338,7 @@ export default function EditProduct() {
                 setError(response.data.message || 'Failed to update product');
             }
         } catch (error) {
-            setError('Failed to update product');
+            setError(error.response?.data?.message || 'Failed to update product');
         } finally {
             setIsLoading(false);
         }
@@ -668,6 +699,104 @@ export default function EditProduct() {
                                         Add more media (images or MP4 videos, max 5 total)
                                     </p>
                                 </div>
+                            </div>
+                        </div>
+
+                        {/* Dedicated SEO Section */}
+                        <div className="pt-6 border-t border-gray-200 space-y-5">
+                            <div>
+                                <h3 className="text-lg font-medium text-gray-900">SEO Settings</h3>
+                                <p className="text-xs text-gray-500 mt-1">
+                                    These fields dynamically update the &lt;head&gt; metadata, canonical link, Open Graph tags, and JSON-LD schema on the product page.
+                                </p>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label htmlFor="meta_title" className="block text-sm font-medium text-slate-700 mb-2">
+                                        Meta Title
+                                    </label>
+                                    <input
+                                        type="text"
+                                        id="meta_title"
+                                        name="meta_title"
+                                        value={formData.meta_title}
+                                        onChange={handleInputChange}
+                                        maxLength={255}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 text-black focus:border-transparent outline-none"
+                                        placeholder={`${formData.productName || 'Product Name'} | Cursive Letters Ly`}
+                                    />
+                                </div>
+
+                                <div>
+                                    <label htmlFor="canonical_url" className="block text-sm font-medium text-slate-700 mb-2">
+                                        Canonical Tag / URL
+                                    </label>
+                                    <input
+                                        type="text"
+                                        id="canonical_url"
+                                        name="canonical_url"
+                                        value={formData.canonical_url}
+                                        onChange={handleInputChange}
+                                        maxLength={500}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 text-black focus:border-transparent outline-none"
+                                        placeholder={`https://cursiveletters.in/products/${formData.slug || productID}`}
+                                    />
+                                    <p className="text-xs text-gray-500 mt-1">
+                                        Enter the canonical URL (or paste a &lt;link rel=&quot;canonical&quot; href=&quot;...&quot;&gt; tag).
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label htmlFor="meta_description" className="block text-sm font-medium text-slate-700 mb-2">
+                                    Meta Description
+                                </label>
+                                <textarea
+                                    id="meta_description"
+                                    name="meta_description"
+                                    value={formData.meta_description}
+                                    onChange={handleInputChange}
+                                    rows={3}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 text-black focus:border-transparent outline-none"
+                                    placeholder="Enter SEO meta description for this product"
+                                />
+                            </div>
+
+                            <div>
+                                <label htmlFor="og_code" className="block text-sm font-medium text-slate-700 mb-2">
+                                    Open-graph code
+                                </label>
+                                <textarea
+                                    id="og_code"
+                                    name="og_code"
+                                    value={formData.og_code}
+                                    onChange={handleInputChange}
+                                    rows={5}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md font-mono text-xs focus:ring-2 focus:ring-blue-500 text-black focus:border-transparent outline-none"
+                                    placeholder={'<meta property="og:type" content="product" />\n<meta property="og:title" content="..." />\n<meta property="og:description" content="..." />\n<meta property="og:image" content="https://..." />'}
+                                />
+                                <p className="text-xs text-gray-500 mt-1">
+                                    Paste Open Graph &lt;meta property=&quot;og:...&quot;&gt; tags or a JSON object with title, description, url, type, image, siteName.
+                                </p>
+                            </div>
+
+                            <div>
+                                <label htmlFor="schema_markup" className="block text-sm font-medium text-slate-700 mb-2">
+                                    Schema Markup (JSON-LD)
+                                </label>
+                                <textarea
+                                    id="schema_markup"
+                                    name="schema_markup"
+                                    value={formData.schema_markup}
+                                    onChange={handleInputChange}
+                                    rows={7}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md font-mono text-xs focus:ring-2 focus:ring-blue-500 text-black focus:border-transparent outline-none"
+                                    placeholder={'{\n  "@context": "https://schema.org",\n  "@type": "Product",\n  "name": "..."\n}'}
+                                />
+                                <p className="text-xs text-gray-500 mt-1">
+                                    Enter valid JSON-LD (or paste a &lt;script type=&quot;application/ld+json&quot;&gt;...&lt;/script&gt; block). Leave blank to auto-generate Product schema.
+                                </p>
                             </div>
                         </div>
 

@@ -491,8 +491,11 @@ export default function ListProducts() {
                                                 )}
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap">
-                                                <div>
-                                                    <div className="text-sm font-medium text-gray-900">
+                                                <div
+                                                    onClick={() => handleEdit(product.productID)}
+                                                    className="cursor-pointer group"
+                                                >
+                                                    <div className="text-sm font-medium text-gray-900 group-hover:text-blue-600">
                                                         {product.productName}
                                                     </div>
                                                     <div className="text-sm text-gray-500 truncate max-w-xs">
