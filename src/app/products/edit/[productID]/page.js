@@ -774,10 +774,10 @@ export default function EditProduct() {
                                     onChange={handleInputChange}
                                     rows={5}
                                     className="w-full px-3 py-2 border border-gray-300 rounded-md font-mono text-xs focus:ring-2 focus:ring-blue-500 text-black focus:border-transparent outline-none"
-                                    placeholder={'<meta property="og:type" content="product" />\n<meta property="og:title" content="..." />\n<meta property="og:description" content="..." />\n<meta property="og:image" content="https://..." />'}
+                                    placeholder={'<meta property="og:type" content="website" />\n<meta property="og:title" content="..." />\n<meta property="og:description" content="..." />\n<meta property="og:image" content="https://..." />'}
                                 />
                                 <p className="text-xs text-gray-500 mt-1">
-                                    Paste Open Graph &lt;meta property=&quot;og:...&quot;&gt; tags or a JSON object with title, description, url, type, image, siteName.
+                                    Paste Open Graph &lt;meta property=&quot;og:...&quot;&gt; tags or a JSON object with title, description, url, type, image, siteName. (Unsupported og:type values like &quot;product&quot; automatically fall back to &quot;website&quot; for Next.js compatibility.)
                                 </p>
                             </div>
 
