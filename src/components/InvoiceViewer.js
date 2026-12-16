@@ -38,8 +38,20 @@ const InvoiceViewer = ({ orderID, onClose }) => {
                 responseType: 'blob',
             });
 
+            const contentType = response.headers?.['content-type'] || '';
+            const rawBlob = response.data;
+            if (!rawBlob || rawBlob.size === 0) {
+                throw new Error('Empty invoice PDF received from server');
+            }
+
+            if (contentType.includes('application/json')) {
+                const text = await rawBlob.text();
+                const parsed = JSON.parse(text);
+                throw new Error(parsed.error || parsed.message || 'Failed to download invoice');
+            }
+
             // Create blob from PDF response
-            const blob = new Blob([response.data], { type: 'application/pdf' });
+            const blob = new Blob([rawBlob], { type: 'application/pdf' });
             const url = window.URL.createObjectURL(blob);
 
             // Create download link
@@ -56,7 +68,21 @@ const InvoiceViewer = ({ orderID, onClose }) => {
             }, 1000);
         } catch (err) {
             console.error('Invoice download error:', err);
-            setError('Failed to download invoice. Please try again.');
+            let message = 'Failed to download invoice. Please try again.';
+            if (err.response?.data instanceof Blob) {
+                try {
+                    const errText = await err.response.data.text();
+                    const parsed = JSON.parse(errText);
+                    if (parsed?.error || parsed?.message) {
+                        message = parsed.error || parsed.message;
+                    }
+                } catch {
+                    // Keep default message if response is not JSON
+                }
+            } else if (err.message && !err.message.startsWith('Request failed')) {
+                message = err.message;
+            }
+            setError(message);
         } finally {
             setLoading(false);
         }
@@ -65,6 +91,10 @@ const InvoiceViewer = ({ orderID, onClose }) => {
     const printInvoice = () => {
         if (invoiceHTML) {
             const printWindow = window.open('', '_blank');
+            if (!printWindow) {
+                setError('Pop-up blocked. Please allow pop-ups to print the invoice.');
+                return;
+            }
             printWindow.document.write(invoiceHTML);
             printWindow.document.close();
             printWindow.focus();
