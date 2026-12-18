@@ -4,12 +4,18 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import axiosInstance from '@/utils/axiosInstance';
+import CategorySeoSection, { validateAndNormalizeCategorySchema } from '@/components/CategorySeoSection';
 
 export default function AddCategory() {
     const [formData, setFormData] = useState({
         categoryName: '',
         slug: '',
-        image: ''
+        image: '',
+        meta_title: '',
+        meta_description: '',
+        canonical_url: '',
+        og_code: '',
+        schema_markup: ''
     });
     const [isSlugManuallyEdited, setIsSlugManuallyEdited] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
@@ -158,7 +164,18 @@ export default function AddCategory() {
         setSuccess('');
 
         try {
-            const response = await axiosInstance.post('/categories', formData);
+            const schemaCheck = validateAndNormalizeCategorySchema(formData.schema_markup);
+            if (!schemaCheck.valid) {
+                setError(schemaCheck.error);
+                return;
+            }
+
+            const payload = {
+                ...formData,
+                schema_markup: schemaCheck.value
+            };
+
+            const response = await axiosInstance.post('/categories', payload);
 
             if (response.data.success) {
                 setSuccess('Category created successfully!');
@@ -333,6 +350,12 @@ export default function AddCategory() {
                                 Category page URL: <span className="font-semibold text-blue-600">/categories/{formData.slug || 'your-slug'}</span>
                             </p>
                         </div>
+
+                        {/* Dedicated SEO Section */}
+                        <CategorySeoSection
+                            formData={formData}
+                            onChange={handleInputChange}
+                        />
 
                         {/* Error and Success Messages */}
                         {error && (

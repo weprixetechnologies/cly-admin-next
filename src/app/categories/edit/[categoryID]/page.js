@@ -4,13 +4,19 @@ import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import axiosInstance from '@/utils/axiosInstance';
+import CategorySeoSection, { validateAndNormalizeCategorySchema } from '@/components/CategorySeoSection';
 
 export default function EditCategory() {
     const [category, setCategory] = useState(null);
     const [formData, setFormData] = useState({
         categoryName: '',
         slug: '',
-        image: ''
+        image: '',
+        meta_title: '',
+        meta_description: '',
+        canonical_url: '',
+        og_code: '',
+        schema_markup: ''
     });
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
@@ -28,6 +34,15 @@ export default function EditCategory() {
         }
     }, [isAuthenticated, params.categoryID]);
 
+    useEffect(() => {
+        if (!isLoading && typeof window !== 'undefined' && window.location.hash === '#seo-settings') {
+            const el = document.getElementById('seo-settings');
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+    }, [isLoading]);
+
     const fetchCategory = async () => {
         try {
             setIsLoading(true);
@@ -37,7 +52,12 @@ export default function EditCategory() {
             setFormData({
                 categoryName: categoryData.categoryName || '',
                 slug: categoryData.slug || '',
-                image: categoryData.image || ''
+                image: categoryData.image || '',
+                meta_title: categoryData.meta_title || '',
+                meta_description: categoryData.meta_description || '',
+                canonical_url: categoryData.canonical_url || '',
+                og_code: categoryData.og_code || '',
+                schema_markup: categoryData.schema_markup || ''
             });
         } catch (error) {
             console.error('Error fetching category:', error);
@@ -178,7 +198,18 @@ export default function EditCategory() {
         setSuccess('');
 
         try {
-            const response = await axiosInstance.put(`/categories/${params.categoryID}`, formData);
+            const schemaCheck = validateAndNormalizeCategorySchema(formData.schema_markup);
+            if (!schemaCheck.valid) {
+                setError(schemaCheck.error);
+                return;
+            }
+
+            const payload = {
+                ...formData,
+                schema_markup: schemaCheck.value
+            };
+
+            const response = await axiosInstance.put(`/categories/${params.categoryID}`, payload);
 
             if (response.data.success) {
                 setSuccess('Category updated successfully!');
@@ -405,6 +436,13 @@ export default function EditCategory() {
                                 </div>
                             </div>
                         </div>
+
+                        {/* Dedicated SEO Section */}
+                        <CategorySeoSection
+                            formData={formData}
+                            onChange={handleInputChange}
+                            categoryID={category.categoryID}
+                        />
 
                         {/* Error and Success Messages */}
                         {error && (

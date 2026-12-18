@@ -130,6 +130,9 @@ export default function ListCategories() {
                                             Product Count
                                         </th>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+                                            SEO
+                                        </th>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
                                             Created
                                         </th>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
@@ -140,7 +143,7 @@ export default function ListCategories() {
                                 <tbody className="bg-white divide-y divide-gray-200">
                                     {categories.length === 0 ? (
                                         <tr>
-                                            <td colSpan="5" className="px-6 py-12 text-center text-gray-500">
+                                            <td colSpan="6" className="px-6 py-12 text-center text-gray-500">
                                                 No categories found. <button
                                                     onClick={() => router.push('/categories/add')}
                                                     className="text-blue-600 hover:text-blue-800 font-medium"
@@ -177,23 +180,61 @@ export default function ListCategories() {
                                                     </div>
                                                 </td>
                                                 <td className="px-6 py-4 whitespace-nowrap">
-                                                    <div className="text-sm font-medium text-gray-900">
-                                                        {category.categoryName}
-                                                    </div>
-                                                    <div className="text-xs font-mono flex items-center gap-1 mt-0.5">
-                                                        <span className="text-slate-400">slug:</span>
-                                                        <span className="text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">
-                                                            {category.slug || '—'}
-                                                        </span>
-                                                    </div>
-                                                    <div className="text-xs text-slate-400 mt-0.5">
-                                                        ID: {category.categoryID}
+                                                    <div
+                                                        onClick={() => handleEditCategory(category.categoryID)}
+                                                        className="cursor-pointer group"
+                                                    >
+                                                        <div className="text-sm font-medium text-gray-900 group-hover:text-blue-600">
+                                                            {category.categoryName}
+                                                        </div>
+                                                        <div className="text-xs font-mono flex items-center gap-1 mt-0.5">
+                                                            <span className="text-slate-400">slug:</span>
+                                                            <span className="text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">
+                                                                {category.slug || '—'}
+                                                            </span>
+                                                        </div>
+                                                        <div className="text-xs text-slate-400 mt-0.5">
+                                                            ID: {category.categoryID}
+                                                        </div>
                                                     </div>
                                                 </td>
                                                 <td className="px-6 py-4 whitespace-nowrap">
                                                     <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">
                                                         {category.productCount || 0} products
                                                     </span>
+                                                </td>
+                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                    {(() => {
+                                                        const seoFields = [
+                                                            category.meta_title,
+                                                            category.meta_description,
+                                                            category.canonical_url,
+                                                            category.schema_markup,
+                                                            category.og_code
+                                                        ];
+                                                        const filledCount = seoFields.filter((v) => v && String(v).trim() !== '').length;
+                                                        const badgeClass = filledCount === 5
+                                                            ? 'bg-green-100 text-green-800'
+                                                            : filledCount > 0
+                                                                ? 'bg-amber-100 text-amber-800'
+                                                                : 'bg-slate-100 text-slate-600';
+                                                        const badgeLabel = filledCount === 0
+                                                            ? 'Default SEO'
+                                                            : `${filledCount}/5 SEO fields`;
+                                                        return (
+                                                            <div className="flex flex-col items-start gap-1">
+                                                                <span className={`inline-flex px-2 py-0.5 text-xs font-semibold rounded-full ${badgeClass}`}>
+                                                                    {badgeLabel}
+                                                                </span>
+                                                                <button
+                                                                    onClick={() => router.push(`/categories/edit/${category.categoryID}#seo-settings`)}
+                                                                    className="text-xs text-blue-600 hover:text-blue-800 font-medium"
+                                                                >
+                                                                    Edit SEO →
+                                                                </button>
+                                                            </div>
+                                                        );
+                                                    })()}
                                                 </td>
                                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500">
                                                     {new Date(category.createdAt).toLocaleDateString()}
